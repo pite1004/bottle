@@ -14,7 +14,7 @@ const SOURCES = [
   ['other', '기타 사이트'], ['direct', '직접 접속'],
 ];
 const BLOCKS = [['contact', '연락처'], ['link', '링크'], ['profanity', '욕설·비하'], ['repeat', '같은 글자 반복'], ['crisis', '위기 문구']];
-const SEA = [['trash5', '쓰레기 5개'], ['letters5', '편지 5통'], ['letters10', '편지 10통'], ['reached', '내 병이 처음 닿음']];
+const SEA = [['trash5', '쓰레기 5개'], ['letters5', '편지 5통'], ['letters10', '편지 10통'], ['reached', '내 병이 처음 닿음'], ['xmas', '크리스마스 병(산타)']];
 
 // 날짜별로 세는 이벤트
 const DAILY = {

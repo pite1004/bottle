@@ -1,5 +1,5 @@
 // 1인칭 바다: 병·쓰레기가 해류를 따라 한 방향으로 흐르고, 출렁이고, 낚싯대로 건진다.
-import { bottleSVG, seaBottleSVG, trashSVG, TRASH_KINDS } from './bottle.js';
+import { bottleSVG, seaBottleSVG, xmasBottleSVG, santaSVG, trashSVG, TRASH_KINDS } from './bottle.js';
 
 const HORIZON = 0.30;      // 하늘이 차지하는 비율 (style.css의 --horizon과 같게)
 export const FLOW_DIR = 1; // 해류 방향: 1 = 왼쪽 → 오른쪽, -1 = 오른쪽 → 왼쪽 (물결·반짝임 CSS도 같은 방향)
@@ -27,6 +27,8 @@ export function createSea(scene, {
   onHook = () => {},
   onEscape = () => {},
   onSpecialAppear = () => {},
+  onXmasDrop = () => {},
+  onXmasGone = () => {},
   onProgress = () => {},
   onLanded = () => {},
 } = {}) {
@@ -207,7 +209,7 @@ export function createSea(scene, {
 
   // 바다가 보낸 병은 동시에 1개만
   function nextSpecial() {
-    if (floaters.some((f) => f.data.special)) return null;
+    if (floaters.some((f) => f.data.special && f.data.special !== 'xmas')) return null;
     return special[0] || null;
   }
 
@@ -269,8 +271,8 @@ export function createSea(scene, {
   }
 
   // x를 주지 않으면 상류 바깥에서 생긴다. 넣을 병이 없으면 만들지 않는다.
-  function spawn(x) {
-    let data = nextSpecial();
+  function spawn(x, given) {
+    let data = given || nextSpecial();
     let kind = data ? 'bottle' : Math.random() < TRASH_RATE || pool.length === 0 ? 'trash' : 'bottle';
     if (kind === 'bottle' && !data) {
       data = nextBottle();
@@ -280,10 +282,11 @@ export function createSea(scene, {
 
     const el = document.createElement('button');
     el.type = 'button';
-    el.className = data.special ? 'floater special' : 'floater';
-    el.setAttribute('aria-label', data.special ? '은은하게 빛나는 병 건지기'
+    const xmas = data.special === 'xmas';
+    el.className = xmas ? 'floater special xmas' : data.special ? 'floater special' : 'floater';
+    el.setAttribute('aria-label', xmas ? '산타가 떨어뜨린 병 건지기' : data.special ? '은은하게 빛나는 병 건지기'
       : kind === 'bottle' ? '떠다니는 유리병 건지기' : '떠다니는 무언가 건지기');
-    el.innerHTML = data.special ? seaBottleHTML() : kind === 'bottle' ? bottleSVG(data) : trashSVG(data.trash);
+    el.innerHTML = data.special ? seaBottleHTML(xmas) : kind === 'bottle' ? bottleSVG(data) : trashSVG(data.trash);
 
     // 그림 크기 (viewBox 0 0 60 120, 아래쪽 가운데 기준). 바다가 보낸 병은 1.6배
     const w = data.special ? 96 : 60, h = data.special ? 192 : 120;
@@ -307,15 +310,67 @@ export function createSea(scene, {
     });
     layer.appendChild(el);
     floaters.push(f);
-    if (data.special) onSpecialAppear(f);
+    if (data.special && !xmas) onSpecialAppear(f);
     return f;
   }
 
   // 바다가 보낸 병: 후광·빛줄기·떠오르는 반짝이·수면 반사광 + 전용 병 (일반 병엔 없는 효과)
-  function seaBottleHTML() {
+  // 크리스마스 병은 같은 자리에 눈송이가 내리고 후광이 은은한 붉은빛
+  function seaBottleHTML(xmas = false) {
     const sparks = Array.from({ length: 8 }, (_, i) =>
-      `<span class="sea-spark" style="--x:${18 + Math.random() * 64}%;--d:${(-i * 0.45).toFixed(2)}s;--s:${(0.7 + Math.random() * 0.7).toFixed(2)}"></span>`).join('');
-    return `<span class="sea-reflect"></span><span class="sea-halo"></span><span class="sea-beam"></span>${sparks}${seaBottleSVG()}`;
+      `<span class="${xmas ? 'xmas-snow' : 'sea-spark'}" style="--x:${(xmas ? 0 : 18) + Math.random() * (xmas ? 100 : 64)}%;--d:${(-i * 0.45).toFixed(2)}s;--s:${(0.7 + Math.random() * 0.7).toFixed(2)}"></span>`).join('');
+    return `<span class="sea-reflect"></span><span class="sea-halo"></span>${xmas ? '' : '<span class="sea-beam"></span>'}${sparks}${xmas ? xmasBottleSVG() : seaBottleSVG()}`;
+  }
+
+  // ---------- 크리스마스: 산타가 하늘을 가로지르며 병을 떨어뜨린다 ----------
+  const SANTA_TIME = 9;   // 하늘을 가로지르는 시간(초)
+  const DROP_TIME = 1.5;  // 병이 떨어지는 시간(초)
+  let santa = null;       // { el, t, y, dropAt, dropped, data }
+
+  function hasXmas() {
+    return !!santa || floaters.some((f) => f.data.special === 'xmas');
+  }
+
+  function flySanta(data) {
+    if (!running || hasXmas()) return false;
+    const el = document.createElement('div');
+    el.className = 'santa';
+    el.innerHTML = santaSVG();
+    effects.appendChild(el);
+    // 상류에서 하류로, 하늘 가운데 높이쯤. 병은 화면 왼쪽 1/4~1/2 위에서 떨어뜨린다 (건질 시간이 넉넉하게)
+    santa = { el, t: 0, y: horizon * (0.32 + Math.random() * 0.22), dropAt: 0.25 + Math.random() * 0.25, dropped: false, data };
+    return true;
+  }
+
+  function santaX(t) {
+    const w = 150;
+    const from = FLOW_DIR > 0 ? -w - 20 : W + 20, to = FLOW_DIR > 0 ? W + 20 : -w - 20;
+    return from + (to - from) * t; // 썰매 왼쪽 끝
+  }
+
+  function updateSanta(dt) {
+    santa.t += dt / SANTA_TIME;
+    const bob = Math.sin(santa.t * 14) * 6 * motionScale();
+    const x = santaX(santa.t), y = santa.y + bob - Math.sin(santa.t * Math.PI) * 14;
+    santa.el.style.transform = `translate3d(${x}px, ${y}px, 0)${FLOW_DIR > 0 ? '' : ' scaleX(-1)'}`;
+    // 썰매(그림의 왼쪽 1/4쯤)가 떨어뜨릴 자리에 오면 병을 놓는다
+    const sleighX = x + 40;
+    if (!santa.dropped && (FLOW_DIR > 0 ? sleighX >= W * santa.dropAt : sleighX <= W * (1 - santa.dropAt))) {
+      santa.dropped = true;
+      dropBottle(santa.data, sleighX, y + 46);
+    }
+    if (santa.t >= 1) {
+      santa.el.remove();
+      santa = null;
+    }
+  }
+
+  function dropBottle(data, x, y) {
+    const f = spawn(x, data);
+    if (!f) return;
+    f.z = f.homeZ = 0.42 + Math.random() * 0.2;
+    f.drop = { t: 0, x0: x, y0: y };
+    onXmasDrop(f);
   }
 
   function remove(f) {
@@ -330,6 +385,17 @@ export function createSea(scene, {
 
   // 위치·크기는 원근 공식(z)으로, 좌우는 흘러온 x 그대로
   function place(f) {
+    if (f.drop) {
+      // 하늘에서 떨어지는 중: 썰매 아래에서 물 위 자리까지, 빙글 돌며 점점 커진다
+      const k = Math.min(1, f.drop.t);
+      const s = (0.15 + f.z) * (0.35 + 0.65 * k);
+      const yWater = horizon + Math.pow(f.z, 1.6) * seaH * 0.85;
+      f.y = f.drop.y0 + (yWater - f.drop.y0) * k * k;
+      f.s = s;
+      f.el.style.transform = `translate3d(${f.x - f.w / 2}px, ${f.y - f.h}px, 0) rotate(${(reducedMotion.matches ? 0 : (1 - k) * 300).toFixed(1)}deg) scale(${s.toFixed(4)})`;
+      f.el.style.zIndex = String(Math.round(f.z * 1000));
+      return;
+    }
     const z = f.z;
     const s = 0.15 + z * 1.0;
     const y = horizon + Math.pow(Math.max(z, 0), 1.6) * seaH * 0.85;
@@ -356,6 +422,7 @@ export function createSea(scene, {
   function catchAt({ x, y }) {
     let best = null, bestD = Infinity;
     for (const f of floaters) {
+      if (f.drop) continue; // 떨어지는 중엔 아직 못 건진다
       const d = Math.hypot(x - f.x, y - (f.y - (f.h / 2 - 5) * f.s)); // 몸통 가운데까지
       if (d < Math.max(CATCH_RADIUS, f.h * 0.5 * f.s) && d < bestD) {
         best = f;
@@ -525,7 +592,17 @@ export function createSea(scene, {
     time += dt;
 
     const flow = reducedMotion.matches ? 0.5 : 1; // 움직임 줄이기면 흐름 절반
+    if (santa) updateSanta(dt);
     for (const f of floaters.slice()) {
+      if (f.drop) {
+        f.drop.t += dt / DROP_TIME;
+        if (f.drop.t >= 1) {
+          f.drop = null;
+          splash(f.x, f.y - 6 * f.s);
+          ripple(f.x, f.y - 6 * f.s);
+        }
+        continue;
+      }
       if (f.held) continue;
       f.x += FLOW_DIR * f.speed * flow * dt;
       // 끌려왔다 놓인 병은 원래 깊이로 천천히 돌아간다
@@ -535,7 +612,11 @@ export function createSea(scene, {
       }
       if (isDownstreamOut(f)) {
         // 바다가 보낸 병은 건질 때까지 다시 상류에서 들어온다
-        if (f.data.special) f.x = upstreamX(f.s, f.w);
+        // 크리스마스 병은 못 건지고 흘러가면 사라진다 (다음에 산타가 또 떨어뜨릴 때까지)
+        if (f.data.special === 'xmas') {
+          remove(f);
+          onXmasGone();
+        } else if (f.data.special) f.x = upstreamX(f.s, f.w);
         else remove(f);
       }
     }
@@ -593,6 +674,8 @@ export function createSea(scene, {
     addBottle,
     bringNext,
     setSpecial,
+    flySanta,
+    get hasXmas() { return hasXmas(); },
     hold,
     release,
     get busy() { return !!fish; },

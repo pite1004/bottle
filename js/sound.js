@@ -159,6 +159,28 @@ export function chime() {
   });
 }
 
+// 산타가 지나갈 때: 썰매 방울 소리 (금속성 높은 음 두세 개를 짧게 여러 번 흔든다)
+export function jingle() {
+  if (!ctx || !enabled || ctx.state !== 'running') return;
+  const now = ctx.currentTime;
+  for (let i = 0; i < 14; i++) {
+    const t = now + i * 0.13 + Math.random() * 0.03;
+    const vol = 0.06 * (1 - Math.abs(i - 6) / 9); // 다가왔다 멀어지게
+    [2640, 3520 + Math.random() * 60, 5280].forEach((freq, j) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol / (j + 1)), t + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+      osc.connect(g).connect(master);
+      osc.start(t);
+      osc.stop(t + 0.3);
+    });
+  }
+}
+
 // 병을 띄울 때 잠깐 줄였다가 되돌린다.
 export function dip() {
   if (!ctx || !enabled) return;

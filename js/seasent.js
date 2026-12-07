@@ -26,6 +26,17 @@ export const SEA_LETTERS = {
     ],
     look: { shape: 'jam', color: 'clear', cork: 'cork', inside: 'stardust' },
   },
+  // 크리스마스 이스터에그: 조건 없이, 12월 밤에 드물게 산타가 하늘에서 떨어뜨린다 (app.js "크리스마스")
+  xmas: {
+    lines: [
+      '메리 크리스마스. 2100년의 바다에도 산타는 지나가요.',
+      '이 병엔 선물 대신 부탁 하나를 담았어요.',
+      '지금 당신 곁에 있는 사람을 소중히 여겨 주세요.',
+      '바다는 많은 것을 데려갔지만, 곁에 있는 사람은 아직 여기 있으니까요.',
+      '고맙다는 말, 보고 싶었다는 말. 오늘 밤엔 미루지 말고 건네 보세요.',
+    ],
+    look: { shape: 'wine', color: 'green', cork: 'ribbon', inside: 'stardust' },
+  },
 };
 
 const KEY = {

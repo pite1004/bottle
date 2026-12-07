@@ -1,9 +1,9 @@
 // 화면 전환과 앱 상태.
 import { createSea } from './sea.js';
-import { bottleSVG, seaBottleSVG, trashSVG, TRASH_NAMES, OPTIONS, DEFAULT_LOOK, optionLabel } from './bottle.js';
+import { bottleSVG, specialBottleSVG, trashSVG, TRASH_NAMES, OPTIONS, DEFAULT_LOOK, optionLabel } from './bottle.js';
 
 // 바다가 보낸 병은 전용 모양, 나머지는 보낸 사람이 꾸민 모양
-const anyBottleSVG = (b) => (b.special ? seaBottleSVG() : bottleSVG(b));
+const anyBottleSVG = (b) => (b.special ? specialBottleSVG(b.special) : bottleSVG(b));
 import { checkText } from './moderation.js';
 import { renderCard, renderRecordCard, renderJourneyCard, shareOrSave } from './card.js';
 import { computeJourney, renderJourneyView } from './journey.js';
@@ -228,6 +228,14 @@ const sea = createSea($('scene'), {
   onEscape() {
     showFishPanel(false); // 당기다 놓쳐서 다시 흘러감
   },
+  onXmasDrop() {
+    stats.track('santa_drop');
+    showNotice('산타가 병 하나를 떨어뜨렸어요. 멀리 흘러가기 전에 건져 보세요', 4000);
+  },
+  onXmasGone() {
+    stats.track('santa_miss');
+    showNotice('산타의 병이 멀리 흘러갔어요. 산타는 다른 밤에 또 지나갈 거예요', 4000);
+  },
   onProgress: renderProgress,
   async onLanded(f) {
     showFishPanel(false);
@@ -371,11 +379,15 @@ function showLetter(b, from = 'sea') {
   back.href = from === 'archive' ? '#archive' : '#sea';
   back.setAttribute('aria-label', from === 'archive' ? '보관함으로 돌아가기' : '바다로 돌아가기');
   const fromSea = !!b.special;
+  const xmas = b.special === 'xmas';
   $('letter-return').textContent = from === 'archive' ? '바다로 가기' : '바다로 돌려보내기';
-  $('letter-title').textContent = fromSea ? '바다가 보낸 병' : '건진 병';
+  $('letter-title').textContent = xmas ? '산타가 떨어뜨린 병' : fromSea ? '바다가 보낸 병' : '건진 병';
   $('letter-card').classList.toggle('from-sea', fromSea);
+  $('letter-card').classList.toggle('xmas', xmas);
   $('letter-bottle').classList.toggle('from-sea', fromSea);
+  $('letter-bottle').classList.toggle('xmas', xmas);
   $('letter-from').hidden = !fromSea;
+  $('letter-from').textContent = xmas ? '산타로부터' : '바다로부터';
   $('report-btn').hidden = fromSea;
   $('letter-friend-btn').hidden = fromSea; // 바다가 보낸 병은 앱 안 고정 내용이라 링크로 보낼 수 없다
   friendBottle = fromSea ? null : b;
@@ -390,7 +402,7 @@ function showLetter(b, from = 'sea') {
       span.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }],
         { duration: 900, delay: 400 + i * 1300, easing: 'ease-out', fill: 'backwards' });
     });
-    $('letter-meta').textContent = `바다가 보낸 병 · ${formatDate(b.receivedAt || Date.now())}`;
+    $('letter-meta').textContent = `${xmas ? '크리스마스 밤에 건진 병' : '바다가 보낸 병'} · ${formatDate(b.receivedAt || Date.now())}`;
   } else {
     text.textContent = b.text;
     $('letter-meta').textContent = letterMeta(b.createdAt);
@@ -825,11 +837,11 @@ function renderCaught() {
   if (fromSea.length && !shelfView) {
     html += `<p class="section-title">바다가 보낸 병</p>` + fromSea.map((r) => {
       const b = seaBottle(r.key, r.receivedAt);
-      return `<button type="button" class="archive-item from-sea" data-sea="${r.key}">
-        <span class="archive-thumb">${seaBottleSVG()}</span>
+      return `<button type="button" class="archive-item from-sea${r.key === 'xmas' ? ' xmas' : ''}" data-sea="${r.key}">
+        <span class="archive-thumb">${specialBottleSVG(r.key)}</span>
         <span class="archive-main">
           <span class="archive-text">${esc(b.lines[0])}</span>
-          <span class="archive-date">${formatDate(r.receivedAt)} · 바다로부터</span>
+          <span class="archive-date">${formatDate(r.receivedAt)} · ${r.key === 'xmas' ? '산타로부터' : '바다로부터'}</span>
         </span>
       </button>`;
     }).join('');
@@ -852,8 +864,8 @@ function renderCaught() {
     let rows = '';
     if (fromSea.length) {
       rows += `<div class="shelf-row"><p class="shelf-label">바다가 보낸 병</p><div class="shelf-items">${fromSea.map((r) => `
-        <button type="button" class="shelf-bottle sea" data-sea="${r.key}" aria-label="바다가 보낸 병 (${formatDate(r.receivedAt)})">
-          ${seaBottleSVG()}
+        <button type="button" class="shelf-bottle sea" data-sea="${r.key}" aria-label="${r.key === 'xmas' ? '산타가 떨어뜨린 병' : '바다가 보낸 병'} (${formatDate(r.receivedAt)})">
+          ${specialBottleSVG(r.key)}
         </button>`).join('')}</div><div class="shelf-plank"></div></div>`;
     }
     for (let i = 0; i < ordered.length; i += 5) {
@@ -1191,6 +1203,7 @@ function tryCoach() {
 // 바다로 돌아왔을 때: 날아가는 연출 → 배지 +1 → 말풍선
 function enterSea() {
   lastActivity = Date.now();
+  seaSince = Date.now();
   if ($('sea-notice').hidden) nextNotice();
   showDreamProgress();
   if (pendingFly) {
@@ -1223,6 +1236,43 @@ setInterval(() => {
   if (!near) return;
   coach.show('idle', () => (sea.floaters.includes(near) ? near.el.getBoundingClientRect() : null), 'above');
 }, 1000);
+
+// ---------- 크리스마스 ----------
+// 12월 밤(19~06시)에 드물게 산타가 하늘을 가로지르며 병을 떨어뜨린다. 한 번 건져 읽으면 다시 오지 않고,
+// 못 건지면 흘러가 사라져서 다음에 또 지나갈 때까지 기다려야 한다. 내용은 seasent.js의 xmas.
+// 확인용: 주소에 ?santa=1 을 붙이면 기간·시간·확률·건진 기록과 상관없이 바다에 들어오고 몇 초 뒤 한 번 지나간다.
+const XMAS = {
+  month: 12, fromDay: 1, toDay: 31, // 기간 (기기 현지 날짜)
+  checkMs: 20 * 1000,               // 이 간격마다
+  chance: 0.07,                     // 이 확률로 지나간다 (밤바다를 보고 있으면 평균 약 5분에 한 번)
+  firstMs: 40 * 1000,               // 바다에 들어온 뒤 적어도 이만큼은 지나야
+};
+const santaTest = params.get('santa') === '1';
+let santaTestDone = false;
+let seaSince = Date.now();
+
+function xmasSeason(d = new Date()) {
+  return d.getMonth() + 1 === XMAS.month && d.getDate() >= XMAS.fromDay && d.getDate() <= XMAS.toDay;
+}
+
+function santaCanFly() {
+  if (screens.sea.hidden || story.playing || dream.playing || document.hidden || sea.busy || sea.hasXmas) return false;
+  if (santaTest) return !santaTestDone && Date.now() - seaSince > 3000;
+  return xmasSeason() && app.dataset.time === 'night' && Date.now() - seaSince > XMAS.firstMs
+    && !listReceived().some((r) => r.key === 'xmas') && Math.random() < XMAS.chance;
+}
+
+function trySanta() {
+  if (!santaCanFly()) return;
+  if (sea.flySanta(seaBottle('xmas'))) {
+    santaTestDone = true;
+    sound.jingle();
+    showNotice('밤하늘에서 방울 소리가 들려요');
+  }
+}
+
+setInterval(trySanta, XMAS.checkMs);
+if (santaTest) setInterval(trySanta, 1000);
 
 // ---------- 바다가 보낸 병 ----------
 // 조건(쓰레기 5개, 편지 5·10통, 내 병이 처음 닿음)을 처음 채우면 빛나는 병을 바다에 띄운다

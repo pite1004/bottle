@@ -251,6 +251,80 @@ export function seaBottleSVG() {
 </svg>`;
 }
 
+// 크리스마스 밤에 산타가 떨어뜨리는 병: 깊은 초록 유리, 산타 모자 마개, 빨간 리본과 호랑가시잎,
+// 안에는 반짝이는 꼬마전구 줄과 돌돌 만 편지. viewBox는 일반 병과 같고 바다에서는 1.6배 크게 그린다.
+export function xmasBottleSVG() {
+  const n = ++uid;
+  const body = 'M25 30 L35 30 L35 44 Q50 50 50 66 L50 106 Q50 116 40 116 L20 116 Q10 116 10 106 L10 66 Q10 50 25 44 Z';
+  const bulbs = [[15, 70, '#ff6b5e'], [22, 75, '#ffd76a'], [29, 72, '#fff4d6'], [36, 77, '#7fe0a8'], [43, 73, '#ff6b5e'],
+    [16, 96, '#ffd76a'], [24, 100, '#7fe0a8'], [33, 97, '#ff6b5e'], [41, 101, '#fff4d6']]
+    .map(([cx, cy, c], i) => `<circle cx="${cx}" cy="${cy}" r="1.9" fill="${c}">
+      <animate attributeName="opacity" values="1;.35;1" dur="${(1.4 + (i % 3) * 0.5).toFixed(1)}s" begin="${(-i * 0.37).toFixed(2)}s" repeatCount="indefinite"/>
+    </circle>`).join('');
+  return `<svg viewBox="0 0 60 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <linearGradient id="xGlass${n}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3f9a72" stop-opacity=".8"/>
+      <stop offset=".6" stop-color="#1f6b4c" stop-opacity=".88"/>
+      <stop offset="1" stop-color="#0f3f2c" stop-opacity=".95"/>
+    </linearGradient>
+    <clipPath id="xClip${n}"><path d="${body}"/></clipPath>
+  </defs>
+  <path d="${body}" fill="url(#xGlass${n})"/>
+  <g clip-path="url(#xClip${n})">
+    <path d="M8 68 Q15 74 22 73 T36 75 T52 71 M8 94 Q16 100 24 98 T40 99 T52 97" fill="none" stroke="#183a2a" stroke-width=".9"/>
+    <g transform="rotate(-12 30 86)">
+      <rect x="24" y="74" width="12" height="26" rx="4.5" fill="#f6ecd2" stroke="#cdb88a" stroke-width=".8"/>
+      <rect x="23.6" y="85" width="12.8" height="3" fill="#c23b2e"/>
+    </g>
+    ${bulbs}
+  </g>
+  <path d="${body}" fill="none" stroke="#0d3324" stroke-width="1.4" stroke-linejoin="round"/>
+  <path d="M14 66 C13 80 13 94 15 106" fill="none" stroke="#eafff3" stroke-opacity=".5" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M27.4 32 L27.4 42" stroke="#eafff3" stroke-opacity=".45" stroke-width="1.5" stroke-linecap="round"/>
+  <!-- 어깨에 쌓인 눈 -->
+  <path d="M25.4 44.6 Q19 47 14 54 Q18 51.5 21 53 Q23 50 26.5 50.5 Z M34.6 44.6 Q41 47 46 54 Q42 51.5 39 53 Q37 50 33.5 50.5 Z" fill="#ffffff" fill-opacity=".92"/>
+  <!-- 빨간 리본과 호랑가시잎 -->
+  <rect x="24.2" y="36" width="11.6" height="3.6" rx="1" fill="#c23b2e"/>
+  <path d="M30 37.8 q-7 -6 -9.5 -1.5 q-1.4 4 9.5 1.5 z M30 37.8 q7 -6 9.5 -1.5 q1.4 4 -9.5 1.5 z" fill="#d8443a" stroke="#8f2219" stroke-width=".7"/>
+  <path d="M29 38.6 l-3.5 8.5 l2.2 -1 l.6 2.4 z M31 38.6 l3.5 8.5 l-2.2 -1 l-.6 2.4 z" fill="#c23b2e" stroke="#8f2219" stroke-width=".6"/>
+  <path d="M30 40 q-5.5 -1 -8.5 3 q2.4 -.3 2.4 1.4 q2.4 -1.6 6.1 -4.4 z M30 40 q5.5 -1 8.5 3 q-2.4 -.3 -2.4 1.4 q-2.4 -1.6 -6.1 -4.4 z" fill="#2f7a3f" stroke="#1d4f28" stroke-width=".5"/>
+  <circle cx="28.6" cy="38.6" r="1.5" fill="#e2312b"/><circle cx="31.4" cy="38.6" r="1.5" fill="#e2312b"/><circle cx="30" cy="36.6" r="1.5" fill="#e2312b"/>
+  <!-- 산타 모자 마개 -->
+  <path d="M23.6 28 Q24 14 33 9 Q38 7 41.5 12 Q36 12 35.5 17 Q35.6 22 36.6 28 Z" fill="#cf3a2f" stroke="#8f2219" stroke-width=".8" stroke-linejoin="round"/>
+  <rect x="22.4" y="26" width="15.2" height="5.4" rx="2.7" fill="#fbf7ee" stroke="#d9d2c2" stroke-width=".7"/>
+  <circle cx="42" cy="12.6" r="3.2" fill="#fbf7ee" stroke="#d9d2c2" stroke-width=".7"/>
+</svg>`;
+}
+
+// 산타 썰매: 앞(오른쪽)에 순록 둘, 뒤에 썰매와 산타. 밤하늘에서도 보이게 따뜻한 색으로.
+export function santaSVG() {
+  const deer = (x) => `<g transform="translate(${x} 0)">
+    <path d="M0 30 q10 -6 22 -2 q4 1 6 -3 l2 -6 q1 -2 3 -1 l3 1 q2 1 0 3 l-3 2 q-2 5 -4 9 q-3 6 -12 6 q-10 0 -17 -5 z" fill="#a8744a"/>
+    <path d="M4 34 l-5 9 M10 35 l-2 10 M22 34 l4 9 M26 32 l6 7" stroke="#7d5232" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M31 19 l-2 -7 m1 3 l-4 -2 M33 19 l3 -7 m-1.5 3.5 l4 -1.5" stroke="#d9b98a" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+  </g>`;
+  return `<svg viewBox="0 0 170 60" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <path d="M60 36 Q90 30 104 30 M60 38 Q100 38 140 30" stroke="#f1c760" stroke-width="1.2" fill="none"/>
+  ${deer(96)}${deer(128)}
+  <circle cx="166.5" cy="17.5" r="2.6" fill="#ff4a3d"><animate attributeName="opacity" values="1;.5;1" dur="1s" repeatCount="indefinite"/></circle>
+  <circle cx="30" cy="22" r="9" fill="#8a6440"/>
+  <circle cx="42" cy="24" r="6" fill="#d44134"/>
+  <circle cx="44" cy="15" r="4.4" fill="#f4d3b5"/>
+  <path d="M40 17 q4 8 8 0 z" fill="#fbf7ee"/>
+  <path d="M39.6 13 q3 -8 9 -3 q2 2 3.6 4.6 z" fill="#d44134"/><circle cx="52" cy="15" r="1.8" fill="#fbf7ee"/>
+  <path d="M14 26 L62 26 Q66 26 64 34 Q61 44 46 44 L22 44 Q12 44 12 34 Z" fill="#c23b2e" stroke="#8f2219" stroke-width="1"/>
+  <path d="M15 30 L61 30" stroke="#f1c760" stroke-width="1.6"/>
+  <path d="M8 50 L60 50 Q68 50 70 44" stroke="#f1c760" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  <path d="M22 44 L22 50 M50 44 L50 50" stroke="#f1c760" stroke-width="1.8"/>
+</svg>`;
+}
+
+// 바다·편지·보관함·카드에서 특별한 병 그리기 (key: 바다가 보낸 병 단계 또는 'xmas')
+export function specialBottleSVG(key) {
+  return key === 'xmas' ? xmasBottleSVG() : seaBottleSVG();
+}
+
 export const TRASH_KINDS = ['pet', 'vinyl', 'can'];
 
 export const TRASH_NAMES = { pet: '페트병', vinyl: '비닐', can: '녹슨 캔' };

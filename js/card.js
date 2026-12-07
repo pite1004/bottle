@@ -1,5 +1,5 @@
 // 공유 카드: 1080×1920 canvas — 하늘·바다, 잠긴 도시, 병, 글귀, 서비스 이름.
-import { bottleSVG, seaBottleSVG } from './bottle.js';
+import { bottleSVG, specialBottleSVG } from './bottle.js';
 
 const W = 1080;
 const H = 1920;
@@ -156,7 +156,7 @@ export async function renderCard(bottle, time = 'day') {
   const bottleH = Math.min(600, bottomLimit - top - boxH - 40);
 
   // 병
-  const svg = (bottle.special ? seaBottleSVG() : bottleSVG(bottle)).replace('<svg ', '<svg width="300" height="600" ');
+  const svg = (bottle.special ? specialBottleSVG(bottle.special) : bottleSVG(bottle)).replace('<svg ', '<svg width="300" height="600" ');
   const img = await loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
   ctx.drawImage(img, (W - bottleH / 2) / 2, top, bottleH / 2, bottleH);
 

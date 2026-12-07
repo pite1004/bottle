@@ -25,7 +25,7 @@ const COUNTER_FOR = {
 };
 
 // GA에만 보내고 Firestore에는 쓰지 않는 이벤트 (많이 생기는데 통계 페이지에 안 쓰여서 쓰기 한도만 차지)
-const GA_ONLY = new Set(['hooked']);
+const GA_ONLY = new Set(['hooked', 'santa_drop', 'santa_miss']);
 
 // 띄우기 실패는 쓰기 한도가 바닥났을 때 생기기 쉬워서, 저장에 실패하면 이 기기에 남겨 뒀다가 다음에 다시 보낸다
 const PENDING_KEY = 'bottle.pendingFails';
